@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Melofy — Apna Sangeet, Apna Andaaz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0b0710;
+    --bg-1:#130c1e;
+    --bg-2:#1b1228;
+    --bg-card:#1f1530;
+    --accent:#c64cff;
+    --accent-2:#ff7a59;
+    --text-hi:#f5f1fb;
+    --text-mid:#b8aecb;
+    --text-low:#7a7090;
+    --line:rgba(255,255,255,0.07);
+    --sidebar-w:240px;
+    --player-h:88px;
+    --topbar-h:64px;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg-0);
+    color:var(--text-hi);
+    font-family:'Inter',sans-serif;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:#332444; border-radius:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  a{color:inherit; text-decoration:none;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  img{display:block;}
+
+  h1,h2,h3,.brand{font-family:'Sora',sans-serif;}
+
+  /* ===== App Shell ===== */
+  .app{
+    display:grid;
+    grid-template-columns:var(--sidebar-w) 1fr;
+    grid-template-rows:1fr var(--player-h);
+    height:100vh;
+    height:100dvh;
+  }
+
+  /* ===== Sidebar ===== */
+  .sidebar{
+    grid-row:1 / 2;
+    background:linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    border-right:1px solid var(--line);
+    padding:22px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:26px;
+    overflow-y:auto;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    font-size:21px; font-weight:800; letter-spacing:-0.5px;
+    padding:0 10px;
+  }
+  .brand .dot{
+    width:30px; height:30px; border-radius:9px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .brand .dot svg{width:18px; height:18px;}
+  .nav-group{display:flex; flex-direction:column; gap:2px;}
+  .nav-item{
+    display:flex; align-items:center; gap:14px;
+    padding:10px 12px; border-radius:8px;
+    color:var(--text-mid); font-size:14.5px; font-weight:600;
+    transition:.15s;
+  }
+  .nav-item svg{width:20px; height:20px; flex-shrink:0;}
+  .nav-item:hover{color:var(--text-hi); background:var(--bg-2);}
+  .nav-item.active{color:var(--text-hi); background:var(--bg-2);}
+  .nav-item.active svg{color:var(--accent);}
+
+  .lib-header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 12px; color:var(--text-mid); font-size:13px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.6px;
+  }
+  .lib-header button{color:var(--text-mid); font-size:18px; line-height:1;}
+  .lib-header button:hover{color:var(--text-hi);}
+
+  .playlist-list{display:flex; flex-direction:column; gap:1px; overflow-y:auto;}
+  .playlist-item{
+    display:flex; align-items:center; gap:12px;
+    padding:8px 12px; border-radius:8px;
+    transition:.15s;
+  }
+  .playlist-item:hover{background:var(--bg-2);}
+  .playlist-item img{width:42px; height:42px; border-radius:6px; object-fit:cover; flex-shrink:0;}
+  .pl-meta{min-width:0;}
+  .pl-meta .pl-name{font-size:14px; font-weight:600; color:var(--text-hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .pl-meta .pl-sub{font-size:12px; color:var(--text-low); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+  /* ===== Main ===== */
+  .main{
+    grid-row:1 / 2;
+    overflow-y:auto;
+    background:linear-gradient(180deg, #28173a 0%, var(--bg-0) 380px, var(--bg-0) 100%);
+    position:relative;
+  }
+
+  .topbar{
+    position:sticky; top:0; z-index:5;
+    height:var(--topbar-h);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 28px;
+    backdrop-filter:blur(14px);
+    background:rgba(11,7,16,0.35);
+  }
+  .nav-arrows{display:flex; gap:10px;}
+  .nav-arrows button{
+    width:32px; height:32px; border-radius:50%;
+    background:rgba(0,0,0,0.45); color:var(--text-hi);
+    display:flex; align-items:center; justify-content:center; font-size:16px;
+  }
+  .topbar-right{display:flex; align-items:center; gap:16px;}
+  .search-box{
+    display:flex; align-items:center; gap:8px;
+    background:var(--bg-card); border:1px solid var(--line);
+    padding:9px 14px; border-radius:24px; width:280px;
+    color:var(--text-mid); font-size:13.5px;
+  }
+  .search-box input{
+    background:none; border:none; outline:none; color:var(--text-hi);
+    font-size:13.5px; width:100%; font-family:inherit;
+  }
+  .search-box input::placeholder{color:var(--text-low);}
+  .avatar{
+    width:32px; height:32px; border-radius:50%;
+    background:linear-gradient(135deg, var(--accent-2), var(--accent));
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700; flex-shrink:0;
+  }
+  .upgrade-pill{
+    border:1px solid var(--line); padding:8px 16px; border-radius:20px;
+    font-size:13px; font-weight:700; color:var(--text-hi);
+    background:var(--bg-card);
+  }
+  .upgrade-pill:hover{border-color:var(--text-mid);}
+
+  .content{padding:18px 28px 40px;}
+
+  .hero-greet{font-size:26px; font-weight:800; margin-bottom:18px; letter-spacing:-0.5px;}
+
+  .quick-grid{
+    display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:38px;
+  }
+  @media(min-width:760px){ .quick-grid{grid-template-columns:repeat(3,1fr);} }
+  @media(min-width:1100px){ .quick-grid{grid-template-columns:repeat(2,1fr);} }
+
+  .quick-card{
+    display:flex; align-items:center; gap:14px;
+    background:rgba(255,255,255,0.05);
+    border-radius:8px; overflow:hidden; height:64px;
+    transition:.2s;
+  }
+  .quick-card:hover{background:rgba(255,255,255,0.1);}
+  .quick-card img{width:64px; height:64px; object-fit:cover; flex-shrink:0;}
+  .quick-card span{font-size:14px; font-weight:700;}
+
+  .section{margin-bottom:38px;}
+  .section-head{
+    display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px;
+  }
+  .section-head h2{font-size:20px; font-weight:800; letter-spacing:-0.3px;}
+  .section-head .see-all{font-size:12.5px; font-weight:700; color:var(--text-mid);}
+  .section-head .see-all:hover{color:var(--text-hi);}
+
+  .card-row{
+    display:grid; grid-auto-flow:column; grid-auto-columns:152px;
+    gap:18px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity;
+  }
+  .music-card{
+    scroll-snap-align:start;
+    background:var(--bg-card); border-radius:10px; padding:12px;
+    position:relative; transition:.2s; cursor:pointer;
+  }
+  .music-card:hover{background:#26193a;}
+  .music-card img{width:100%; aspect-ratio:1/1; border-radius:6px; object-fit:cover; margin-bottom:12px;}
+  .music-card .mc-title{font-size:13.5px; font-weight:700; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .music-card .mc-sub{font-size:12px; color:var(--text-low); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.35;}
+  .play-fab{
+    position:absolute; right:24px; bottom:64px;
+    width:42px; height:42px; border-radius:50%;
+    background:var(--accent); color:#10060a;
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px; opacity:0; transform:translateY(6px);
+    transition:.18s; box-shadow:0 8px 18px rgba(0,0,0,0.4);
+  }
+  .music-card:hover .play-fab{opacity:1; transform:translateY(0);}
+
+  /* Track list (album view style) */
+  .track-table{width:100%; border-collapse:collapse; margin-top:6px;}
+  .track-row{
+    display:grid; grid-template-columns:28px 1fr 90px;
+    align-items:center; gap:14px; padding:9px 10px; border-radius:6px;
+  }
+  .track-row:hover{background:rgba(255,255,255,0.06);}
+  .track-row .idx{color:var(--text-low); font-size:13px; text-align:center;}
+  .track-row .ti-main{display:flex; align-items:center; gap:12px; min-width:0;}
+  .track-row img{width:40px; height:40px; border-radius:5px; object-fit:cover; flex-shrink:0;}
+  .track-row .ti-name{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .track-row .ti-artist{font-size:12px; color:var(--text-low); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .track-row .dur{color:var(--text-low); font-size:13px; text-align:right;}
+  .track-row.playing .ti-name{color:var(--accent);}
+
+  /* ===== Player Bar ===== */
+  .player{
+    grid-column:1 / 3;
+    background:var(--bg-1); border-top:1px solid var(--line);
+    display:grid; grid-template-columns:1fr 1.6fr 1fr;
+    align-items:center; padding:0 16px; gap:10px;
+  }
+  .p-track{display:flex; align-items:center; gap:12px; min-width:0;}
+  .p-track img{width:54px; height:54px; border-radius:6px; object-fit:cover; flex-shrink:0;}
+  .p-meta{min-width:0;}
+  .p-meta .pt-name{font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .p-meta .pt-artist{font-size:12px; color:var(--text-low); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .p-like{color:var(--text-low); font-size:16px; flex-shrink:0;}
+  .p-like.liked{color:var(--accent);}
+
+  .p-center{display:flex; flex-direction:column; align-items:center; gap:8px; min-width:0;}
+  .p-controls{display:flex; align-items:center; gap:20px;}
+  .p-controls button{color:var(--text-mid); font-size:15px;}
+  .p-controls button:hover{color:var(--text-hi);}
+  .p-play{
+    width:34px; height:34px; border-radius:50%; background:var(--text-hi);
+    color:#0b0710; display:flex; align-items:center; justify-content:center; font-size:13px;
+  }
+  .p-progress{display:flex; align-items:center; gap:8px; width:100%; max-width:480px;}
+  .p-progress span{font-size:11px; color:var(--text-low); width:32px; flex-shrink:0;}
+  .p-progress span:last-child{text-align:left;}
+  .bar{flex:1; height:4px; background:#3a2c4d; border-radius:2px; position:relative; cursor:pointer;}
+  .bar-fill{position:absolute; left:0; top:0; height:100%; width:32%; background:var(--text-hi); border-radius:2px;}
+  .bar:hover .bar-fill{background:var(--accent);}
+  .bar-fill::after{content:''; position:absolute; right:-5px; top:50%; transform:translateY(-50%); width:11px; height:11px; border-radius:50%; background:var(--text-hi); opacity:0;}
+  .bar:hover .bar-fill::after{opacity:1;}
+
+  .p-right{display:flex; align-items:center; justify-content:flex-end; gap:14px;}
+  .p-right button{color:var(--text-mid); font-size:15px;}
+  .p-right button:hover{color:var(--text-hi);}
+  .vol-bar{width:90px; height:4px; background:#3a2c4d; border-radius:2px; position:relative;}
+  .vol-fill{position:absolute; left:0; top:0; height:100%; width:65%; background:var(--text-hi); border-radius:2px;}
+
+  /* ===== Artist Library ===== */
+  .artist-tabs{display:flex; gap:8px; margin-bottom:18px;}
+  .atab{
+    padding:7px 16px; border-radius:18px; font-size:13px; font-weight:700;
+    background:var(--bg-card); color:var(--text-mid); border:1px solid var(--line);
+  }
+  .atab.active{background:var(--text-hi); color:#0b0710; border-color:var(--text-hi);}
+  .atab:hover:not(.active){color:var(--text-hi);}
+
+  .artist-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(132px,1fr));
+    gap:16px;
+  }
+  .artist-card{
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    gap:10px; padding:14px 8px; border-radius:10px; cursor:pointer; transition:.18s;
+  }
+  .artist-card:hover{background:var(--bg-card);}
+  .artist-avatar{
+    width:88px; height:88px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; font-weight:800; font-family:'Sora',sans-serif;
+    color:#fff; flex-shrink:0; box-shadow:0 6px 16px rgba(0,0,0,0.35);
+  }
+  .artist-card .a-name{font-size:13px; font-weight:700; line-height:1.3;}
+  .artist-card .a-cat{font-size:11px; color:var(--text-low);}
+  .no-result{color:var(--text-low); font-size:14px; padding:30px 0; text-align:center;}
+
+  /* search highlight result count */
+  .search-active .quick-grid, .search-active .card-row, .search-active #trackList{display:none !important;}
+  .search-active .hero-greet{display:none;}
+
+  /* ===== Artist Detail Overlay ===== */
+  .overlay{
+    position:fixed; inset:0; background:rgba(5,2,9,0.75);
+    backdrop-filter:blur(6px); z-index:50; display:none;
+    align-items:flex-end; justify-content:center;
+  }
+  .overlay.open{display:flex;}
+  @media(min-width:760px){ .overlay{align-items:center;} }
+  .overlay-card{
+    background:linear-gradient(180deg, #2a1840, var(--bg-1) 220px);
+    width:100%; max-width:640px; max-height:88vh; overflow-y:auto;
+    border-radius:16px 16px 0 0; padding:26px 22px 30px; position:relative;
+  }
+  @media(min-width:760px){ .overlay-card{border-radius:16px;} }
+  .overlay-close{
+    position:absolute; top:16px; right:16px; width:32px; height:32px;
+    border-radius:50%; background:rgba(0,0,0,0.5); color:var(--text-hi); font-size:14px;
+  }
+  .overlay-head{display:flex; align-items:center; gap:18px; margin-bottom:24px; padding-right:30px;}
+  .ov-avatar{
+    width:96px; height:96px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:28px; font-weight:800; font-family:'Sora',sans-serif; color:#fff;
+    box-shadow:0 8px 20px rgba(0,0,0,0.4); overflow:hidden;
+  }
+  .ov-avatar img{width:100%; height:100%; object-fit:cover;}
+  .ov-tag{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--text-mid);}
+  #ovName{font-size:24px; font-weight:800; margin:4px 0 6px; letter-spacing:-0.3px;}
+  .ov-sub{font-size:13px; color:var(--text-low); margin-bottom:12px;}
+  .ov-play-btn{
+    background:var(--accent); color:#0b0710; font-weight:800; font-size:13px;
+    padding:9px 20px; border-radius:22px;
+  }
+  .ov-tracks{display:flex; flex-direction:column; gap:2px;}
+  .ov-note{margin-top:20px; font-size:11.5px; color:var(--text-low); border-top:1px solid var(--line); padding-top:14px; line-height:1.5;}
+
+  /* ===== Mobile Bottom Nav ===== */
+  .mobile-nav{display:none;}
+
+  /* ===== Responsive ===== */
+  @media(max-width:1024px){
+    :root{--sidebar-w:84px;}
+    .pl-meta, .lib-header span, .brand span{display:none;}
+    .lib-header{justify-content:center;}
+    .playlist-item{justify-content:center;}
+    .playlist-item img{width:38px; height:38px;}
+    .nav-item span{display:none;}
+    .nav-item{justify-content:center;}
+    .brand{justify-content:center;}
+  }
+
+  @media(max-width:760px){
+    :root{--player-h:140px;}
+    .app{grid-template-columns:1fr;}
+    .sidebar{display:none;}
+    .main{grid-column:1/2;}
+    .player{grid-column:1/2;}
+    .content{padding:14px 14px 90px;}
+    .topbar{padding:0 14px;}
+    .search-box{width:auto; flex:1; max-width:200px;}
+    .nav-arrows{display:none;}
+    .upgrade-pill{display:none;}
+    .quick-grid{grid-template-columns:1fr 1fr;}
+    .quick-card{height:56px;}
+    .quick-card img{width:56px; height:56px;}
+    .quick-card span{font-size:12.5px;}
+
+    .player{
+      grid-template-columns:1fr; grid-template-rows:auto auto;
+      padding:8px 14px 10px; gap:6px;
+    }
+    .p-right{display:none;}
+    .p-center{order:1;}
+    .p-track{order:0;}
+    .p-progress span{display:none;}
+    .p-progress{max-width:100%;}
+
+    .mobile-nav{
+      display:flex; position:fixed; bottom:0; left:0; right:0;
+      height:58px; background:var(--bg-1); border-top:1px solid var(--line);
+      z-index:20; align-items:center; justify-content:space-around;
+    }
+    .mobile-nav a{display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--text-low); font-size:10px; font-weight:600;}
+    .mobile-nav a.active{color:var(--text-hi);}
+    .mobile-nav svg{width:20px; height:20px;}
+    body{padding-bottom:0;}
+    .app{height:calc(100dvh - 58px);}
+  }
+
+  .loading-msg{color:var(--text-low); font-size:13px; padding:14px 0;}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="dot">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2C6.48 2 2 5.8 2 10.5c0 2.8 1.6 5.3 4 6.9V21l3.2-2c0.9 0.2 1.8 0.3 2.8 0.3 5.52 0 10-3.8 10-8.5S17.52 2 12 2z" fill="white" opacity="0.95"/>
+          <circle cx="9" cy="10.5" r="1.4" fill="#c64cff"/>
+          <circle cx="15" cy="10.5" r="1.4" fill="#ff7a59"/>
+        </svg>
+      </div>
+      <span>Melofy</span>
+    </div>
+
+    <nav class="nav-group">
+      <a class="nav-item active" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h6v-6h2v6h6v-9h3z"/></svg>
+        <span>Home</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 18a8 8 0 1 1 5.3-14L21 9.7l-1.4 1.4-4.6-4.6A6 6 0 1 0 10 16a6 6 0 0 0 4.2-1.7l1.4 1.4A8 8 0 0 1 10 18z"/></svg>
+        <span>Search</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h11v2H4zM4 18h11v2H4zM4 11h7v2H4zM18 3v9.5a3 3 0 1 0 2 2.8V6h2V3z"/></svg>
+        <span>Your Library</span>
+      </a>
+    </nav>
+
+    <div class="nav-group">
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 2 8l10 6 8-4.8V17h2V8zM6 14.2V19l6 3 6-3v-4.8L12 17z"/></svg>
+        <span>Create Playlist</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 21-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18z"/></svg>
+        <span>Liked Songs</span>
+      </a>
+    </div>
+
+    <div class="lib-header"><span>Playlists</span><button>+</button></div>
+
+    <div class="playlist-list" id="playlistList"></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="nav-arrows">
+        <button>‹</button><button>›</button>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10 18a8 8 0 1 1 5.3-14L21 9.7l-1.4 1.4-4.6-4.6A6 6 0 1 0 10 16a6 6 0 0 0 4.2-1.7l1.4 1.4A8 8 0 0 1 10 18z"/></svg>
+          <input type="text" id="searchInput" placeholder="Gaane, artist ya album khojein (duniya bhar se)">
+        </div>
+        <button class="upgrade-pill">Melofy Premium</button>
+        <div class="avatar">M</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <h1 class="hero-greet" id="greet">Recent Music</h1>
+
+      <div class="quick-grid" id="quickGrid"></div>
+
+      <section class="section">
+        <div class="section-head"><h2>Aapke liye banaye gaye</h2><span class="see-all">Sab dekhein</span></div>
+        <div class="card-row" id="madeForYou"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Trending Worldwide</h2><span class="see-all">Sab dekhein</span></div>
+        <div class="card-row" id="trending"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Recent Music</h2><span class="see-all">Sab dekhein</span></div>
+        <div id="trackList"></div>
+        <div class="loading-msg" id="trackLoading">Live gaane load ho rahe hain…</div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Artists Library</h2>
+          <span class="see-all" id="artistCount"></span>
+        </div>
+        <div class="artist-tabs">
+          <button class="atab active" data-cat="all">Sabhi</button>
+          <button class="atab" data-cat="hindi">Hindi</button>
+          <button class="atab" data-cat="english">English</button>
+        </div>
+        <div class="artist-grid" id="artistGrid"></div>
+        <div class="no-result" id="noResult" style="display:none;">Koi artist nahi mila. Kuch aur try karein.</div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ARTIST DETAIL OVERLAY -->
+  <div class="overlay" id="artistOverlay">
+    <div class="overlay-card">
+      <button class="overlay-close" id="overlayClose">✕</button>
+      <div class="overlay-head">
+        <div class="ov-avatar" id="ovAvatar"></div>
+        <div>
+          <div class="ov-tag" id="ovTag">Artist</div>
+          <h2 id="ovName">Artist Name</h2>
+          <div class="ov-sub" id="ovSub">0 songs · Melofy par sunein</div>
+          <button class="ov-play-btn" id="ovPlayBtn">▶ Play</button>
+        </div>
+      </div>
+      <div class="ov-tracks" id="ovTracks"></div>
+      <div class="loading-msg" id="ovLoading" style="display:none;">Gaane load ho rahe hain…</div>
+      <div class="ov-note">Note: Gaane iTunes ke free public preview API se aate hain (30-second preview). Full-length streaming ke liye Spotify/Saavn jaisa licensed API connect karna hoga.</div>
+    </div>
+  </div>
+
+  <!-- PLAYER BAR -->
+  <footer class="player">
+    <div class="p-track">
+      <img id="nowImg" src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=120&h=120&fit=crop" alt="">
+      <div class="p-meta">
+        <div class="pt-name" id="nowName">Melofy par swagat hai</div>
+        <div class="pt-artist" id="nowArtist">Kuch bhi search karein</div>
+      </div>
+      <button class="p-like liked">♥</button>
+    </div>
+
+    <div class="p-center">
+      <div class="p-controls">
+        <button title="Shuffle">⇄</button>
+        <button title="Previous" id="prevBtn">⏮</button>
+        <button class="p-play" id="playBtn">▶</button>
+        <button title="Next" id="nextBtn">⏭</button>
+        <button title="Repeat">↻</button>
+      </div>
+      <div class="p-progress">
+        <span id="curTime">0:00</span>
+        <div class="bar" id="seekBar"><div class="bar-fill" id="barFill"></div></div>
+        <span id="durTime">0:30</span>
+      </div>
+    </div>
+
+    <div class="p-right">
+      <button title="Lyrics">𝄞</button>
+      <button title="Queue">☰</button>
+      <button title="Devices">🖥</button>
+      <button title="Volume">🔊</button>
+      <div class="vol-bar"><div class="vol-fill"></div></div>
+    </div>
+  </footer>
+
+  <!-- MOBILE NAV -->
+  <nav class="mobile-nav">
+    <a class="active" href="#">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h6v-6h2v6h6v-9h3z"/></svg>
+      Home
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 18a8 8 0 1 1 5.3-14L21 9.7l-1.4 1.4-4.6-4.6A6 6 0 1 0 10 16a6 6 0 0 0 4.2-1.7l1.4 1.4A8 8 0 0 1 10 18z"/></svg>
+      Search
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h11v2H4zM4 18h11v2H4zM4 11h7v2H4zM18 3v9.5a3 3 0 1 0 2 2.8V6h2V3z"/></svg>
+      Library
+    </a>
+    <a href="#">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 21-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18z"/></svg>
+      Liked
+    </a>
+  </nav>
+
+</div>
+
+<audio id="audioEl" preload="none"></audio>
+
+<script>
+  // ====================================================================
+  // MELOFY — ab real-world songs ke liye iTunes Search API (free, no key
+  // required) use karte hain. Ye 30-second preview clips deta hai jo
+  // duniya bhar ke real artists/songs ke hote hain.
+  // ====================================================================
+  const ITUNES_API = "https://itunes.apple.com/search";
+
+  async function itunesSearch(term, limit=12, country="IN"){
+    try{
+      const url = `${ITUNES_API}?term=${encodeURIComponent(term)}&media=music&entity=song&limit=${limit}&country=${country}`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('API error');
+      const data = await res.json();
+      return (data.results||[]).map(r=>({
+        name: r.trackName,
+        artist: r.artistName,
+        album: r.collectionName,
+        img: (r.artworkUrl100||'').replace('100x100','300x300'),
+        preview: r.previewUrl,
+        dur: r.trackTimeMillis ? msToTime(r.trackTimeMillis) : '0:30'
+      })).filter(t=>t.preview);
+    }catch(err){
+      console.warn('iTunes API fetch failed:', err);
+      return [];
+    }
+  }
+
+  function msToTime(ms){
+    const s = Math.round(ms/1000);
+    const m = Math.floor(s/60);
+    const sec = s%60;
+    return m+':'+(sec<10?'0'+sec:sec);
+  }
+
+  function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+
+  // ---- Greeting replaced with static "Recent Music" heading ----
+  document.getElementById('greet').textContent = "Recent Music";
+
+  // Sidebar playlists (kept as curated local playlists for navigation)
+  const playlists = [
+    {name:"Bollywood Beats", sub:"Playlist · Melofy", img:"https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=100&h=100&fit=crop", q:"bollywood hits"},
+    {name:"Lo-fi Shaam", sub:"Playlist · Melofy", img:"https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=100&h=100&fit=crop", q:"lofi chill"},
+    {name:"Workout Josh", sub:"Playlist · Melofy", img:"https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=100&h=100&fit=crop", q:"workout hits"},
+    {name:"Sufi Soul", sub:"Playlist · Melofy", img:"https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100&h=100&fit=crop", q:"sufi music"},
+    {name:"Indie Hindi", sub:"Playlist · Melofy", img:"https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=100&h=100&fit=crop", q:"indie hindi"},
+    {name:"Late Night Drive", sub:"Playlist · Melofy", img:"https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100&h=100&fit=crop", q:"late night drive music"},
+    {name:"Global Top 40", sub:"Playlist · Melofy", img:"https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=100&h=100&fit=crop", q:"top global hits"},
+  ];
+
+  const plList = document.getElementById('playlistList');
+  playlists.forEach(p=>{
+    const item = el('a','playlist-item');
+    item.href = '#';
+    item.innerHTML = `<img src="${p.img}" alt=""><div class="pl-meta"><div class="pl-name">${p.name}</div><div class="pl-sub">${p.sub}</div></div>`;
+    item.addEventListener('click', (e)=>{ e.preventDefault(); searchAndFillTrackList(p.q); });
+    plList.appendChild(item);
+  });
+
+  const qg = document.getElementById('quickGrid');
+  playlists.slice(0,6).forEach(p=>{
+    const c = el('a','quick-card'); c.href='#';
+    c.innerHTML = `<img src="${p.img}" alt=""><span>${p.name}</span>`;
+    c.addEventListener('click', (e)=>{ e.preventDefault(); searchAndFillTrackList(p.q); });
+    qg.appendChild(c);
+  });
+
+  function renderCardRow(containerId, items){
+    const row = document.getElementById(containerId);
+    row.innerHTML = '';
+    items.forEach(it=>{
+      const card = el('div','music-card');
+      card.innerHTML = `
+        <img src="${it.img || it.image}" alt="">
+        <div class="mc-title">${it.name}</div>
+        <div class="mc-sub">${it.artist}</div>
+        <div class="play-fab">▶</div>`;
+      card.addEventListener('click', ()=> playTrack(it));
+      row.appendChild(card);
+    });
+  }
+
+  // ---- Track list (Recent Music) rendered from real API ----
+  const tl = document.getElementById('trackList');
+  const trackLoading = document.getElementById('trackLoading');
+  let currentQueue = [];
+  let currentIndex = -1;
+
+  function renderTrackList(items){
+    tl.innerHTML = '';
+    currentQueue = items;
+    items.forEach((t,i)=>{
+      const row = el('div','track-row');
+      row.dataset.idx = i;
+      row.innerHTML = `
+        <div class="idx">${i+1}</div>
+        <div class="ti-main">
+          <img src="${t.img}" alt="">
+          <div>
+            <div class="ti-name">${t.name}</div>
+            <div class="ti-artist">${t.artist}</div>
+          </div>
+        </div>
+        <div class="dur">${t.dur}</div>`;
+      row.addEventListener('click', ()=>{
+        document.querySelectorAll('.track-row').forEach(r=>r.classList.remove('playing'));
+        row.classList.add('playing');
+        currentIndex = i;
+        playTrack(t);
+      });
+      tl.appendChild(row);
+    });
+  }
+
+  async function searchAndFillTrackList(term){
+    trackLoading.style.display = 'block';
+    trackLoading.textContent = `"${term}" ke liye gaane load ho rahe hain…`;
+    const results = await itunesSearch(term, 10);
+    trackLoading.style.display = results.length ? 'none' : 'block';
+    if(!results.length){ trackLoading.textContent = 'Gaane nahi mil paaye. Internet connection check karein ya doosra naam try karein.'; return; }
+    renderTrackList(results);
+  }
+
+  async function loadHomeData(){
+    const [recent, trending, made] = await Promise.all([
+      itunesSearch('top hits 2026', 10),
+      itunesSearch('worldwide trending songs', 8),
+      itunesSearch('arijit singh', 8)
+    ]);
+    if(recent.length) renderTrackList(recent); else trackLoading.textContent = 'Gaane load nahi ho paaye.';
+    if(recent.length) trackLoading.style.display = 'none';
+    renderCardRow('trending', trending.length?trending:recent);
+    renderCardRow('madeForYou', made.length?made:recent);
+  }
+  loadHomeData();
+
+  // ---- Audio Player (real playback of 30s previews) ----
+  const audioEl = document.getElementById('audioEl');
+  const playBtn = document.getElementById('playBtn');
+  const nowImg = document.getElementById('nowImg');
+  const nowName = document.getElementById('nowName');
+  const nowArtist = document.getElementById('nowArtist');
+  const barFill = document.getElementById('barFill');
+  const seekBar = document.getElementById('seekBar');
+  const curTime = document.getElementById('curTime');
+  const durTime = document.getElementById('durTime');
+  let isPlaying = false;
+
+  function fmtTime(s){
+    if(!isFinite(s)) return '0:00';
+    const m = Math.floor(s/60), sec = Math.floor(s%60);
+    return m+':'+(sec<10?'0'+sec:sec);
+  }
+
+  function playTrack(t){
+    if(!t.preview){ nowName.textContent = t.name; nowArtist.textContent = t.artist + ' (preview unavailable)'; return; }
+    nowImg.src = t.img || nowImg.src;
+    nowName.textContent = t.name;
+    nowArtist.textContent = t.artist;
+    audioEl.src = t.preview;
+    audioEl.play().then(()=>{ isPlaying = true; playBtn.textContent = '⏸'; }).catch(()=>{});
+  }
+
+  playBtn.addEventListener('click', ()=>{
+    if(!audioEl.src) return;
+    if(isPlaying){ audioEl.pause(); isPlaying=false; playBtn.textContent='▶'; }
+    else{ audioEl.play(); isPlaying=true; playBtn.textContent='⏸'; }
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', ()=>{
+    if(!currentQueue.length) return;
+    currentIndex = (currentIndex+1) % currentQueue.length;
+    playTrack(currentQueue[currentIndex]);
+  });
+  document.getElementById('prevBtn').addEventListener('click', ()=>{
+    if(!currentQueue.length) return;
+    currentIndex = (currentIndex-1+currentQueue.length) % currentQueue.length;
+    playTrack(currentQueue[currentIndex]);
+  });
+
+  audioEl.addEventListener('timeupdate', ()=>{
+    const pct = audioEl.duration ? (audioEl.currentTime/audioEl.duration)*100 : 0;
+    barFill.style.width = pct+'%';
+    curTime.textContent = fmtTime(audioEl.currentTime);
+    durTime.textContent = fmtTime(audioEl.duration||30);
+  });
+  audioEl.addEventListener('ended', ()=>{
+    isPlaying=false; playBtn.textContent='▶';
+    document.getElementById('nextBtn').click();
+  });
+  seekBar.addEventListener('click', (e)=>{
+    if(!audioEl.duration) return;
+    const rect = seekBar.getBoundingClientRect();
+    const pct = (e.clientX-rect.left)/rect.width;
+    audioEl.currentTime = pct*audioEl.duration;
+  });
+
+  document.querySelector('.p-like').addEventListener('click', function(){
+    this.classList.toggle('liked');
+  });
+
+  // ---- Local Artist Library (kept, used as quick browse list) ----
+  const rawHindi = ["Lata Mangeshkar","Mohammed Rafi","Kishore Kumar","Asha Bhosle","M. S. Subbulakshmi","Udit Narayan","Kumar Sanu","Alka Yagnik","Sonu Nigam","Shreya Ghoshal","K. J. Yesudas","S. P. Balasubrahmanyam","K. S. Chithra","A. R. Rahman","Kavita Krishnamurthy","Mukesh","Manna Dey","P. Susheela","S. Janaki","Hariharan","Sunidhi Chauhan","Shankar Mahadevan","Javed Ali","Mohit Chauhan","Arijit Singh","Jubin Nautiyal","Neha Kakkar","Armaan Malik","Krishnakumar Kunnath (KK)","Sukhwinder Singh","Shaan","Mahendra Kapoor","Roop Kumar Rathod","Usha Mangeshkar","Usha Uthup","Suresh Wadkar","Sadhana Sargam","Hemalata","Kailash Kher","Bhupen Hazarika","Gurdas Maan","Diljit Dosanjh","Adnan Sami","Lucky Ali","Amit Kumar","Mohammed Aziz","Abhijeet","Rekha Bhardwaj","Kunal Ganjawala","Alisha Chinai","Jagjit Singh","Pankaj Udhas","Anuradha Paudwal","Bhupinder Singh","Atif Aslam","Monali Thakur","Vishal Dadlani","Shekhar Ravjiani","Mika Singh","Bappi Lahiri","R. D. Burman","Kalyanji-Anandji","Laxmikant-Pyarelal","Anu Malik","Nadeem-Shravan","Jatin-Lalit","Himesh Reshammiya","Ram Sampath","Pritam","Neeti Mohan","Shalmali Kholgade","Harshdeep Kaur","Jonita Gandhi","Kanika Kapoor","Neha Bhasin","Tulsi Kumar","Palak Muchhal","Shilpa Rao","Chinmayi Sripada","Haricharan","Deepu","Sriram Chandra","G. V. Prakash Kumar","Anirudh Ravichander","Yuvan Shankar Raja","Devi Sri Prasad","M. M. Keeravani","Ilaiyaraaja"];
+
+  const rawEnglish = ["Elton John","Paul McCartney","John Lennon","Mick Jagger","David Bowie","Freddie Mercury","Adele","Amy Winehouse","George Michael","Elvis Costello","PJ Harvey","Kate Bush","Van Morrison","Tom Jones","Dusty Springfield","Shirley Bassey","Morrissey","Annie Lennox","Sade","Sam Smith","Harry Styles","Ed Sheeran","Jessie J","Dua Lipa","Charli XCX","The Beatles","Led Zeppelin","The Rolling Stones","Pink Floyd","Black Sabbath","The Who","Queen","Radiohead","The Clash","Joy Division","The Kinks","The Smiths","Cream","Sex Pistols","Eric Clapton","George Harrison","Deep Purple","Roxy Music","New Order","Depeche Mode","Ozzy Osbourne","Fleetwood Mac","Pulp","Blur","Oasis","The Stone Roses","Portishead","My Bloody Valentine","The Yardbirds","T. Rex","Nick Drake","The Animals","Iron Maiden","Judas Priest","King Crimson","The Zombies","Belle & Sebastian","Massive Attack","Motörhead","Jethro Tull","The Verve","Cat Stevens","Peter Gabriel","Phil Collins","Def Leppard","The Stranglers","The Jam","Yes","The Specials","Spice Girls","Brian Eno","Olivia Newton-John","Genesis","Gang of Four","Ringo Starr","Suede","The Libertines","Siouxsie and the Banshees","Pet Shop Boys","Duran Duran","Super Furry Animals","The Jesus & Mary Chain","Echo & The Bunnymen","Wham!","Dire Straits","Rainbow","Supergrass","Dido","Coldplay","Elastica","Slowdive","XTC","Manic Street Preachers","Seal","Small Faces","Cocteau Twins","Paloma Faith","Sharleen Spiteri","Buzzcocks","Ride"];
+
+  const palette = ["#c64cff","#ff7a59","#3fc1c9","#f7b733","#fc5c7d","#6a82fb","#43e97b","#fa709a","#a18cd1","#ff9a9e","#84fab0","#f6d365"];
+
+  function uniq(arr){ return [...new Set(arr)]; }
+  function hashStr(s){ let h=0; for(let i=0;i<s.length;i++) h=s.charCodeAt(i)+((h<<5)-h); return Math.abs(h); }
+  function initials(name){
+    const clean = name.replace(/\(.*?\)/g,'').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if(parts.length===1) return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0]+parts[parts.length-1][0]).toUpperCase();
+  }
+  function colorFor(name){ return palette[hashStr(name)%palette.length]; }
+
+  const artists = [
+    ...uniq(rawHindi).map(n=>({name:n, cat:'hindi'})),
+    ...uniq(rawEnglish).map(n=>({name:n, cat:'english'}))
+  ];
+
+  const artistGrid = document.getElementById('artistGrid');
+  const noResult = document.getElementById('noResult');
+  const artistCount = document.getElementById('artistCount');
+
+  function renderArtists(list){
+    artistGrid.innerHTML = '';
+    artistCount.textContent = list.length + ' artists';
+    noResult.style.display = list.length ? 'none' : 'block';
+    list.forEach(a=>{
+      const card = el('div','artist-card');
+      const color = colorFor(a.name);
+      card.innerHTML = `
+        <div class="artist-avatar" style="background:linear-gradient(135deg, ${color}, #0b0710)">${initials(a.name)}</div>
+        <div class="a-name">${a.name}</div>
+        <div class="a-cat">${a.cat==='hindi' ? 'Hindi Artist' : 'English Artist'}</div>`;
+      card.addEventListener('click', ()=> openArtist(a));
+      artistGrid.appendChild(card);
+    });
+  }
+  renderArtists(artists);
+
+  document.querySelectorAll('.atab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.atab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      const cat = tab.dataset.cat;
+      renderArtists(cat==='all' ? artists : artists.filter(a=>a.cat===cat));
+    });
+  });
+
+  // ---- Artist detail overlay — now fetches REAL songs from iTunes API ----
+  const overlay = document.getElementById('artistOverlay');
+  const ovLoading = document.getElementById('ovLoading');
+  let ovTracksData = [];
+
+  async function openArtist(a){
+    const color = colorFor(a.name);
+    document.getElementById('ovAvatar').style.background = `linear-gradient(135deg, ${color}, #0b0710)`;
+    document.getElementById('ovAvatar').innerHTML = initials(a.name);
+    document.getElementById('ovTag').textContent = a.cat==='hindi' ? 'Hindi Artist' : 'English Artist';
+    document.getElementById('ovName').textContent = a.name;
+    document.getElementById('ovSub').textContent = 'Gaane load ho rahe hain…';
+    const ovTracks = document.getElementById('ovTracks');
+    ovTracks.innerHTML = '';
+    ovLoading.style.display = 'block';
+    overlay.classList.add('open');
+
+    const results = await itunesSearch(a.name, 10);
+    ovLoading.style.display = 'none';
+    ovTracksData = results;
+
+    if(!results.length){
+      document.getElementById('ovSub').textContent = 'Is artist ke gaane abhi nahi mile.';
+      document.getElementById('ovPlayBtn').onclick = null;
+      return;
+    }
+
+    document.getElementById('ovSub').textContent = results.length + ' songs · Melofy par sunein';
+    if(results[0].img){
+      document.getElementById('ovAvatar').innerHTML = `<img src="${results[0].img}" alt="">`;
+    }
+    results.forEach((t,i)=>{
+      const row = el('div','track-row');
+      row.innerHTML = `
+        <div class="idx">${i+1}</div>
+        <div class="ti-main">
+          <img src="${t.img}" alt="">
+          <div><div class="ti-name">${t.name}</div><div class="ti-artist">${t.artist}</div></div>
+        </div>
+        <div class="dur">${t.dur}</div>`;
+      row.addEventListener('click', ()=>{ currentQueue = ovTracksData; currentIndex = i; playTrack(t); });
+      ovTracks.appendChild(row);
+    });
+    document.getElementById('ovPlayBtn').onclick = ()=>{ currentQueue = ovTracksData; currentIndex = 0; playTrack(results[0]); };
+  }
+  document.getElementById('overlayClose').addEventListener('click', ()=> overlay.classList.remove('open'));
+  overlay.addEventListener('click', (e)=>{ if(e.target===overlay) overlay.classList.remove('open'); });
+
+  // ---- Global search — now searches REAL songs worldwide via iTunes API ----
+  const searchInput = document.getElementById('searchInput');
+  const contentEl = document.querySelector('.content');
+  let searchResultsEl = null;
+  let searchDebounce = null;
+
+  function ensureSearchResultsEl(){
+    if(!searchResultsEl){
+      searchResultsEl = el('div','section', `<div class="section-head"><h2>Search Results</h2></div><div id="searchTrackList"></div><div class="artist-grid" id="searchArtistGrid" style="margin-top:18px;"></div><div class="no-result" id="searchNoResult" style="display:none;">Kuch nahi mila. Spelling check karein ya doosra naam try karein.</div>`);
+      contentEl.insertBefore(searchResultsEl, contentEl.children[1]);
+    }
+    return searchResultsEl;
+  }
+
+  searchInput.addEventListener('input', (e)=>{
+    const q = e.target.value.trim();
+    clearTimeout(searchDebounce);
+    if(!q){
+      document.body.classList.remove('search-active');
+      if(searchResultsEl){ searchResultsEl.remove(); searchResultsEl=null; }
+      return;
+    }
+    document.body.classList.add('search-active');
+    searchDebounce = setTimeout(()=> runGlobalSearch(q), 380);
+  });
+
+  async function runGlobalSearch(q){
+    const box = ensureSearchResultsEl();
+    const trackBox = box.querySelector('#searchTrackList');
+    const artGrid = box.querySelector('#searchArtistGrid');
+    const noRes = box.querySelector('#searchNoResult');
+
+    trackBox.innerHTML = '<div class="loading-msg">Duniya bhar mein khoj rahe hain…</div>';
+    artGrid.innerHTML = '';
+
+    const [songResults] = await Promise.all([ itunesSearch(q, 12) ]);
+    const artistMatches = artists.filter(a=> a.name.toLowerCase().includes(q.toLowerCase()));
+
+    noRes.style.display = (songResults.length || artistMatches.length) ? 'none' : 'block';
+
+    if(songResults.length){
+      renderTrackList(songResults);
+      trackBox.innerHTML = '';
+      const trackListClone = document.getElementById('trackList');
+      trackBox.appendChild(trackListClone.cloneNode(true));
+      // re-bind click handlers on cloned rows
+      Array.from(trackBox.querySelectorAll('.track-row')).forEach((row,i)=>{
+        row.addEventListener('click', ()=>{ currentIndex=i; playTrack(songResults[i]); });
+      });
+    } else {
+      trackBox.innerHTML = '<div class="loading-msg">Gaane nahi mile.</div>';
+    }
+
+    artistMatches.forEach(a=>{
+      const card = el('div','artist-card');
+      const color = colorFor(a.name);
+      card.innerHTML = `
+        <div class="artist-avatar" style="background:linear-gradient(135deg, ${color}, #0b0710)">${initials(a.name)}</div>
+        <div class="a-name">${a.name}</div>
+        <div class="a-cat">${a.cat==='hindi' ? 'Hindi Artist' : 'English Artist'}</div>`;
+      card.addEventListener('click', ()=> openArtist(a));
+      artGrid.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>
